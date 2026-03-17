@@ -10,7 +10,7 @@ from evermore.binned.staterror import StatErrors
 from flax import nnx
 
 from pyhf_jax.config import ModelConfig
-from pyhf_jax.modifiers import STUBBED_MODIFIERS, build_modifier
+from pyhf_jax.modifiers import STUBBED_MODIFIERS, build_modifier, compute_log_prob
 from pyhf_jax.parameters import ParameterRegistry
 from pyhf_jax.workspace import (
     ModifierSpec,
@@ -241,10 +241,7 @@ class HistFactoryModel(nnx.Module):
 
     def log_prob(self, observed: jax.Array) -> jax.Array:
         """Compute the total log-probability (main + constraints)."""
-        expected = self.expected_data()
-        main_ll = evm.pdf.PoissonContinuous(expected).log_prob(observed).sum()
-        constraint_ll = evm.util.sum_over_leaves(evm.loss.get_log_probs(self))
-        return main_ll + constraint_ll
+        return compute_log_prob(self, observed)
 
     def reset_parameters(self) -> None:
         """Reset all parameters to their suggested init values."""

@@ -144,3 +144,24 @@ def build_modifier(
 
     msg = f"Unknown modifier type: {modifier_type}"
     raise ValueError(msg)
+
+
+def compute_log_prob(model: nnx.Module, observed: jax.Array) -> jax.Array:
+    """Compute total log-probability (Poisson main term + constraint terms).
+
+    Sums constraint log-probs leaf-by-leaf to avoid shape broadcasting issues
+    with ``evm.util.sum_over_leaves`` when leaves have mixed shapes.
+
+    Args:
+        model: An nnx.Module with an ``expected_data()`` method and evermore
+            constrained parameters discoverable via ``evm.loss.get_log_probs``.
+        observed: Observed event counts.
+
+    Returns:
+        Scalar log-probability.
+    """
+    expected = model.expected_data()
+    main_ll = evm.pdf.PoissonContinuous(expected).log_prob(observed).sum()
+    constraints = jax.tree.map(jnp.sum, evm.loss.get_log_probs(model))
+    constraint_ll = evm.util.sum_over_leaves(constraints)
+    return main_ll + constraint_ll

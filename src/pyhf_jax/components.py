@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import evermore as evm
 import jax
 import jax.numpy as jnp
 from flax import nnx
@@ -11,18 +10,13 @@ from pyhf_jax.modifiers import (
     NormFactor,
     NormSys,
     StatError,
+    compute_log_prob,
 )
 
-# Re-export modifier recipes for convenience
 __all__ = [
     "Channel",
-    "HistoSys",
-    "Lumi",
     "Model",
-    "NormFactor",
-    "NormSys",
     "Sample",
-    "StatError",
 ]
 
 # Union of all recipe types for type annotations
@@ -113,10 +107,7 @@ class Model(nnx.Module):
 
     def log_prob(self, observed: jax.Array) -> jax.Array:
         """Compute the total log-probability (main + constraints)."""
-        expected = self.expected_data()
-        main_ll = evm.pdf.PoissonContinuous(expected).log_prob(observed).sum()
-        constraint_ll = evm.util.sum_over_leaves(evm.loss.get_log_probs(self))
-        return main_ll + constraint_ll
+        return compute_log_prob(self, observed)
 
     @property
     def observation(self) -> jax.Array:

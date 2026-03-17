@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import jax
 import evermore as evm
 import jax.numpy as jnp
 import pytest
@@ -476,7 +477,3 @@ class TestHistFactoryModelRegression:
 
         ll = model.log_prob(model.observation)
         assert jnp.isfinite(ll)
-
-
-# Needed for jax.tree.leaves in the discovery tests
-import jax
